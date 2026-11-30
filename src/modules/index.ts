@@ -1,5 +1,6 @@
 import { Router, Express } from "express";
 import authRoutes from "../modules/auth/auth.routes";
+import admonAuthRoutes from "../modules/adminAuth/adminAuth.routes";
 import addBookRoutes from "../modules/allBook/book.routes";
 import addReviewRoutes from "../modules/review/review.routes";
 
@@ -14,6 +15,7 @@ const routers = (app: Express) => {
     apiRouter.use("/auth", authRoutes);
     apiRouter.use("/allBook", addBookRoutes);
     apiRouter.use("/review", addReviewRoutes);
+    apiRouter.use("/adminAuth", admonAuthRoutes);
 
     // Mount /api prefix
     app.use("/api", apiRouter);
