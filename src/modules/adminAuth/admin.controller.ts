@@ -25,8 +25,25 @@ router.get("/getAll",
     }
 );
 
-router.post("/register",
-    adminAuthMiddleware,
+router.post(
+    "/register",
+    async (req: AdminAuthRequest, res, next) => {
+        try {
+            const adminCount = await adminAuthService.getAll();
+
+            if (adminCount.total === 0) {
+                return next();
+            }
+
+            return adminAuthMiddleware(req, res, next);
+
+        } catch (err: any) {
+            return res.status(err?.status || 500).json({
+                message: "Internal Server Error",
+                error: err.message,
+            });
+        }
+    },
     async (req: AdminAuthRequest, res) => {
         try {
             const fullName = req.body?.fullName?.trim();
@@ -61,6 +78,7 @@ router.post("/register",
             );
 
             return res.status(201).json(result);
+
         } catch (err: any) {
             return res.status(err?.status || 500).json({
                 message: "Internal Server Error",
