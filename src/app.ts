@@ -8,6 +8,7 @@ import middlewares from './middlewares/middlewares';
 
 const allowedOrigins = [
     'https://library.taniashafiee.ir',
+    'https://library-admin.taniashafiee.ir',
     'http://localhost:3004',
     'http://localhost:5001',
 ];
