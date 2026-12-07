@@ -342,17 +342,11 @@ class AdminAuthService {
         }
 
         if (request.status !== "PENDING") {
-            throw this.createError(
-                "This request has already been processed",
-                400
-            );
+            throw this.createError("This request has already been processed", 400);
         }
 
         if (!request.password) {
-            throw this.createError(
-                "Request password not found. Please submit a new registration request.",
-                400
-            );
+            throw this.createError("Request password not found", 400);
         }
 
         const existingAdmin = await AdminModel.findOne({
@@ -360,10 +354,7 @@ class AdminAuthService {
         });
 
         if (existingAdmin) {
-            throw this.createError(
-                "This email is already registered",
-                409
-            );
+            throw this.createError("This email is already registered", 409);
         }
 
         const admin = await AdminModel.create({
@@ -373,10 +364,13 @@ class AdminAuthService {
             role: "ADMIN",
         });
 
-        request.status = "APPROVED";
-        request.password = "";
-
-        await request.save();
+        await AdminRequestModel.updateOne(
+            { _id: request._id, status: "PENDING" },
+            {
+                $set: { status: "APPROVED" },
+                $unset: { password: 1 },
+            }
+        );
 
         return {
             success: true,
@@ -402,23 +396,22 @@ class AdminAuthService {
         }
 
         if (request.status !== "PENDING") {
-            throw this.createError(
-                "This request has already been processed",
-                400
-            );
+            throw this.createError("This request has already been processed", 400);
         }
 
-        request.status = "REJECTED";
-        request.password = "";
-
-        await request.save();
+        await AdminRequestModel.updateOne(
+            { _id: request._id, status: "PENDING" },
+            {
+                $set: { status: "REJECTED" },
+                $unset: { password: 1 },
+            }
+        );
 
         return {
             success: true,
             message: "Admin request rejected successfully",
         };
     }
-
 
 }
 
