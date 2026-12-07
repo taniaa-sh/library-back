@@ -207,14 +207,14 @@ router.get("/requests",
     }
 );
 
-router.post("/requests/:requestId/approve",
+router.post("/requests/approve",
     adminAuthMiddleware,
     superAdminMiddleware,
     async (req, res) => {
         try {
-            const { requestId } = req.params;
+            const { requestId } = req.query;
 
-            if (!requestId) {
+            if (!requestId || typeof requestId !== "string") {
                 return res.status(400).json({
                     message: "Request ID is required!",
                 });
