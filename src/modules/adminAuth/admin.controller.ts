@@ -4,6 +4,7 @@ import express from "express";
 import AdminAuthService from "./admin.service";
 import adminAuthMiddleware, {
     AdminAuthRequest,
+    superAdminMiddleware,
 } from "./admin.middleware";
 
 const router = express.Router();
@@ -11,82 +12,55 @@ const adminAuthService = new AdminAuthService();
 
 router.get("/getAll",
     adminAuthMiddleware,
+    superAdminMiddleware,
     async (req, res) => {
         try {
             const result = await adminAuthService.getAll();
 
-            return res.json(result);
+            return res.status(200).json(result);
         } catch (err: any) {
             return res.status(err?.status || 500).json({
-                message: "Internal Server Error",
-                error: err.message,
+                message: err?.message || "Internal Server Error",
             });
         }
     }
 );
 
-router.post(
-    "/register",
-    async (req: AdminAuthRequest, res, next) => {
-        try {
-            const adminCount = await adminAuthService.getAll();
+router.post("/register", async (req, res) => {
+    try {
+        const fullName = req.body?.fullName?.trim();
+        const email = req.body?.email?.trim();
+        const password = req.body?.password;
 
-            if (adminCount.total === 0) {
-                return next();
-            }
-
-            return adminAuthMiddleware(req, res, next);
-
-        } catch (err: any) {
-            return res.status(err?.status || 500).json({
-                message: "Internal Server Error",
-                error: err.message,
+        if (
+            !fullName ||
+            !email ||
+            typeof password !== "string" ||
+            !password.trim()
+        ) {
+            return res.status(400).json({
+                message: "All fields are required!",
             });
         }
-    },
-    async (req: AdminAuthRequest, res) => {
-        try {
-            const fullName = req.body?.fullName?.trim();
-            const email = req.body?.email?.trim();
-            const password = req.body?.password;
 
-            if (!fullName) {
-                return res.status(400).json({
-                    error: "fullName is empty!",
-                });
-            }
+        const result = await adminAuthService.register(
+            fullName,
+            email,
+            password
+        );
 
-            if (!email) {
-                return res.status(400).json({
-                    error: "email is empty!",
-                });
-            }
+        return res.status(
+            result.status === "PENDING" ? 202 : 201
+        ).json(result);
 
-            if (
-                typeof password !== "string" ||
-                !password.trim()
-            ) {
-                return res.status(400).json({
-                    error: "password is empty!",
-                });
-            }
-
-            const result = await adminAuthService.register(
-                fullName,
-                email,
-                password
-            );
-
-            return res.status(201).json(result);
-
-        } catch (err: any) {
-            return res.status(err?.status || 500).json({
-                message: "Internal Server Error",
-                error: err.message,
-            });
-        }
+    } catch (err: any) {
+        return res.status(err?.status || 500).json({
+            message: err?.status
+                ? err.message
+                : "Internal Server Error",
+        });
     }
-);
+});
 
 router.post("/login", async (req, res) => {
     try {
@@ -95,7 +69,7 @@ router.post("/login", async (req, res) => {
 
         if (!email) {
             return res.status(400).json({
-                error: "email is empty!",
+                message: "Email is required!",
             });
         }
 
@@ -104,7 +78,7 @@ router.post("/login", async (req, res) => {
             !password.trim()
         ) {
             return res.status(400).json({
-                error: "password is empty!",
+                message: "Password is required!",
             });
         }
 
@@ -113,11 +87,13 @@ router.post("/login", async (req, res) => {
             password
         );
 
-        return res.json(result);
+        return res.status(200).json(result);
+
     } catch (err: any) {
         return res.status(err?.status || 500).json({
-            message: "Internal Server Error",
-            error: err.message,
+            message: err?.status
+                ? err.message
+                : "Internal Server Error",
         });
     }
 });
@@ -136,11 +112,11 @@ router.post("/logout",
                 req.admin._id.toString()
             );
 
-            return res.json(result);
+            return res.status(200).json(result);
+
         } catch (err: any) {
             return res.status(err?.status || 500).json({
-                message: "Internal Server Error",
-                error: err.message,
+                message: err?.message || "Internal Server Error",
             });
         }
     }
@@ -152,7 +128,7 @@ router.post("/forgetPassword", async (req, res) => {
 
         if (!account) {
             return res.status(400).json({
-                error: "account is empty!",
+                message: "Account is required!",
             });
         }
 
@@ -160,11 +136,13 @@ router.post("/forgetPassword", async (req, res) => {
             account
         );
 
-        return res.json(result);
+        return res.status(200).json(result);
+
     } catch (err: any) {
         return res.status(err?.status || 500).json({
-            message: "Internal Server Error",
-            error: err.message,
+            message: err?.status
+                ? err.message
+                : "Internal Server Error",
         });
     }
 });
@@ -180,13 +158,13 @@ router.post("/updatePassword", async (req, res) => {
             !newPassword.trim()
         ) {
             return res.status(400).json({
-                error: "newPassword is empty!",
+                message: "New password is required!",
             });
         }
 
         if (!resetPasswordToken) {
             return res.status(400).json({
-                error: "resetPasswordToken is empty!",
+                message: "Reset password token is required!",
             });
         }
 
@@ -195,13 +173,93 @@ router.post("/updatePassword", async (req, res) => {
             resetPasswordToken
         );
 
-        return res.json(result);
+        return res.status(200).json(result);
+
     } catch (err: any) {
         return res.status(err?.status || 500).json({
-            message: "Internal Server Error",
-            error: err.message,
+            message: err?.status
+                ? err.message
+                : "Internal Server Error",
         });
     }
 });
+
+router.get("/requests",
+    adminAuthMiddleware,
+    superAdminMiddleware,
+    async (req, res) => {
+        try {
+            const status =
+                typeof req.query.status === "string"
+                    ? req.query.status.toUpperCase()
+                    : undefined;
+
+            const result = await adminAuthService.getRequests(
+                status
+            );
+
+            return res.status(200).json(result);
+
+        } catch (err: any) {
+            return res.status(err?.status || 500).json({
+                message: err?.message || "Internal Server Error",
+            });
+        }
+    }
+);
+
+router.post("/requests/:requestId/approve",
+    adminAuthMiddleware,
+    superAdminMiddleware,
+    async (req, res) => {
+        try {
+            const { requestId } = req.params;
+
+            if (!requestId) {
+                return res.status(400).json({
+                    message: "Request ID is required!",
+                });
+            }
+
+            const result = await adminAuthService.approveRequest(
+                requestId
+            );
+
+            return res.status(200).json(result);
+
+        } catch (err: any) {
+            return res.status(err?.status || 500).json({
+                message: err?.message || "Internal Server Error",
+            });
+        }
+    }
+);
+
+router.post("/requests/:requestId/reject",
+    adminAuthMiddleware,
+    superAdminMiddleware,
+    async (req, res) => {
+        try {
+            const { requestId } = req.params;
+
+            if (!requestId) {
+                return res.status(400).json({
+                    message: "Request ID is required!",
+                });
+            }
+
+            const result = await adminAuthService.rejectRequest(
+                requestId
+            );
+
+            return res.status(200).json(result);
+
+        } catch (err: any) {
+            return res.status(err?.status || 500).json({
+                message: err?.message || "Internal Server Error",
+            });
+        }
+    }
+);
 
 export default router;

@@ -5,6 +5,7 @@ import { randomBytes } from "crypto";
 
 import AdminModel from "./admin.model";
 import { MailService } from '../../services/mail.service';
+import AdminRequestModel from "./admin-request.model";
 
 class AdminAuthService {
     private mailService = new MailService();
@@ -30,17 +31,6 @@ class AdminAuthService {
     ) {
         const normalizedEmail = email.toLowerCase().trim();
 
-        const existingAdmin = await AdminModel.findOne({
-            email: normalizedEmail,
-        });
-
-        if (existingAdmin) {
-            throw this.createError(
-                "Admin already exists!",
-                409
-            );
-        }
-
         if (password.length < 8) {
             throw this.createError(
                 "Password must be at least 8 characters!",
@@ -48,22 +38,82 @@ class AdminAuthService {
             );
         }
 
+        const existingAdmin = await AdminModel.findOne({
+            email: normalizedEmail,
+        });
+
+        if (existingAdmin) {
+            throw this.createError(
+                "This email is already registered as an admin!",
+                409
+            );
+        }
+
+        const adminCount = await AdminModel.countDocuments();
+
+        if (adminCount === 0) {
+            const hashedPassword = await bcrypt.hash(password, 10);
+
+            const admin = await AdminModel.create({
+                fullName,
+                email: normalizedEmail,
+                password: hashedPassword,
+                role: "SUPER_ADMIN",
+            });
+
+            return {
+                success: true,
+                status: "APPROVED",
+                message: "Super admin registered successfully",
+                admin: {
+                    _id: admin._id,
+                    fullName: admin.fullName,
+                    email: admin.email,
+                    role: admin.role,
+                },
+            };
+        }
+
+        const existingRequest = await AdminRequestModel.findOne({
+            email: normalizedEmail,
+        }).select("+password");
+
+        if (existingRequest?.status === "PENDING") {
+            throw this.createError(
+                "Your request is already waiting for approval!",
+                409
+            );
+        }
+
         const hashedPassword = await bcrypt.hash(password, 10);
 
-        const admin = await AdminModel.create({
+        if (existingRequest?.status === "REJECTED") {
+            existingRequest.fullName = fullName;
+            existingRequest.password = hashedPassword;
+            existingRequest.status = "PENDING";
+
+            await existingRequest.save();
+
+            return {
+                success: true,
+                status: "PENDING",
+                message: "Your admin request has been submitted again.",
+                requestId: existingRequest._id,
+            };
+        }
+
+        const request = await AdminRequestModel.create({
             fullName,
             email: normalizedEmail,
             password: hashedPassword,
+            status: "PENDING",
         });
 
         return {
             success: true,
-            message: "Admin registered successfully",
-            admin: {
-                _id: admin._id,
-                fullName: admin.fullName,
-                email: admin.email,
-            },
+            status: "PENDING",
+            message: "Your admin request has been submitted successfully.",
+            requestId: request._id,
         };
     }
 
@@ -95,7 +145,7 @@ class AdminAuthService {
             {
                 id: admin._id.toString(),
                 email: admin.email,
-                role: "ADMIN",
+                role: admin.role,
             },
             this.jwtSecret,
             {
@@ -114,7 +164,7 @@ class AdminAuthService {
                 _id: admin._id,
                 fullName: admin.fullName,
                 email: admin.email,
-                role: "ADMIN",
+                role: admin.role,
             },
         };
     }
@@ -177,7 +227,6 @@ class AdminAuthService {
         return response;
     }
 
-
     async updatePassword(
         newPassword: string,
         resetPasswordToken: string
@@ -222,7 +271,7 @@ class AdminAuthService {
 
     async getAll() {
         const admins = await AdminModel.find()
-            .select("_id fullName email createdAt updatedAt")
+            .select("_id fullName email role createdAt updatedAt")
             .sort({ createdAt: -1 })
             .lean();
 
@@ -232,6 +281,99 @@ class AdminAuthService {
             total: admins.length,
         };
     }
+
+    async getRequests(status?: string) {
+        const filter: any = {};
+
+        if (
+            status &&
+            ["PENDING", "APPROVED", "REJECTED"].includes(status)
+        ) {
+            filter.status = status;
+        }
+
+        const requests = await AdminRequestModel.find(filter)
+            .select("_id fullName email status createdAt updatedAt")
+            .sort({ createdAt: -1 })
+            .lean();
+
+        return {
+            success: true,
+            requests,
+            total: requests.length,
+        };
+    }
+
+    async approveRequest(requestId: string) {
+        const request = await AdminRequestModel.findById(
+            requestId
+        ).select("+password");
+
+        if (!request || request.status !== "PENDING") {
+            throw this.createError(
+                "Request not found or already processed!",
+                404
+            );
+        }
+
+        const existingAdmin = await AdminModel.findOne({
+            email: request.email,
+        });
+
+        if (existingAdmin) {
+            throw this.createError(
+                "This email is already registered!",
+                409
+            );
+        }
+
+        const admin = await AdminModel.create({
+            fullName: request.fullName,
+            email: request.email,
+            password: request.password,
+            role: "ADMIN",
+        });
+
+        request.status = "APPROVED";
+        request.password = "";
+        await request.save();
+
+        return {
+            success: true,
+            message: "Admin approved successfully",
+            admin: {
+                _id: admin._id,
+                fullName: admin.fullName,
+                email: admin.email,
+                role: admin.role,
+            },
+        };
+    }
+
+    async rejectRequest(requestId: string) {
+        const request = await AdminRequestModel.findOne({
+            _id: requestId,
+            status: "PENDING",
+        }).select("+password");
+
+        if (!request) {
+            throw this.createError(
+                "Request not found or already processed!",
+                404
+            );
+        }
+
+        request.status = "REJECTED";
+        request.password = "";
+
+        await request.save();
+
+        return {
+            success: true,
+            message: "Admin request rejected successfully",
+        };
+    }
+
 }
 
 export default AdminAuthService;

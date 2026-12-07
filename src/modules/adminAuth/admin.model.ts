@@ -16,6 +16,7 @@ export interface IAdmin {
     resetPasswordExpires?: Date;
     createdAt: Date;
     updatedAt: Date;
+    role: "SUPER_ADMIN" | "ADMIN";
 }
 
 export type AdminDocument = HydratedDocument<IAdmin>;
@@ -58,6 +59,11 @@ const AdminSchema = new Schema<IAdmin>(
             type: Date,
             default: null,
             select: false,
+        },
+        role: {
+            type: String,
+            enum: ["SUPER_ADMIN", "ADMIN"],
+            default: "ADMIN",
         },
     },
     {

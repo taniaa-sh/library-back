@@ -22,7 +22,7 @@ const adminAuthMiddleware = async (
     try {
         const authHeader = req.headers.authorization;
 
-        if (!authHeader || !authHeader.startsWith("Bearer ")) {
+        if (!authHeader?.startsWith("Bearer ")) {
             return res.status(401).json({
                 success: false,
                 message: "Unauthorized: Token not provided",
@@ -42,13 +42,6 @@ const adminAuthMiddleware = async (
             secret
         ) as AdminJwtPayload;
 
-        if (decoded.role !== "ADMIN") {
-            return res.status(403).json({
-                success: false,
-                message: "Access denied!",
-            });
-        }
-
         const admin = await AdminModel.findById(
             decoded.id
         ).select("+currentToken");
@@ -60,7 +53,10 @@ const adminAuthMiddleware = async (
             });
         }
 
-        if (admin.currentToken !== token) {
+        if (
+            admin.email !== decoded.email ||
+            admin.currentToken !== token
+        ) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid or expired session!",
@@ -79,6 +75,21 @@ const adminAuthMiddleware = async (
             error: err.message,
         });
     }
+};
+
+export const superAdminMiddleware = (
+    req: AdminAuthRequest,
+    res: Response,
+    next: NextFunction
+) => {
+    if (req.admin?.role !== "SUPER_ADMIN") {
+        return res.status(403).json({
+            success: false,
+            message: "Only the super admin can perform this action!",
+        });
+    }
+
+    return next();
 };
 
 export default adminAuthMiddleware;
