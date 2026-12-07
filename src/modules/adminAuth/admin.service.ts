@@ -6,6 +6,7 @@ import { randomBytes } from "crypto";
 import AdminModel from "./admin.model";
 import { MailService } from '../../services/mail.service';
 import AdminRequestModel from "./admin-request.model";
+import { Types } from "mongoose";
 
 class AdminAuthService {
     private mailService = new MailService();
@@ -329,14 +330,24 @@ class AdminAuthService {
     }
 
     async approveRequest(requestId: string) {
-        const request = await AdminRequestModel.findById(
-            requestId
-        ).select("+password");
+        if (!Types.ObjectId.isValid(requestId)) {
+            throw Object.assign(new Error("Invalid request ID"), {
+                status: 400,
+            });
+        }
 
-        if (!request || request.status !== "PENDING") {
-            throw this.createError(
-                "Request not found or already processed!",
-                404
+        const request = await AdminRequestModel.findById(requestId);
+
+        if (!request) {
+            throw Object.assign(new Error("Request not found"), {
+                status: 404,
+            });
+        }
+
+        if (request.status !== "PENDING") {
+            throw Object.assign(
+                new Error("This request has already been processed"),
+                { status: 400 }
             );
         }
 
@@ -345,26 +356,29 @@ class AdminAuthService {
         });
 
         if (existingAdmin) {
-            throw this.createError(
-                "This email is already registered!",
-                409
-            );
+            throw Object.assign(new Error("This email is already registered"), {
+                status: 409,
+            });
         }
 
-        const admin = await AdminModel.create({
+        const admin = new AdminModel({
             fullName: request.fullName,
             email: request.email,
             password: request.password,
             role: "ADMIN",
+            status: "APPROVED",
         });
+
+        await admin.save();
 
         request.status = "APPROVED";
         request.password = "";
+
         await request.save();
 
         return {
             success: true,
-            message: "Admin approved successfully",
+            message: "Admin request approved successfully",
             admin: {
                 _id: admin._id,
                 fullName: admin.fullName,
@@ -375,15 +389,24 @@ class AdminAuthService {
     }
 
     async rejectRequest(requestId: string) {
-        const request = await AdminRequestModel.findOne({
-            _id: requestId,
-            status: "PENDING",
-        }).select("+password");
+        if (!Types.ObjectId.isValid(requestId)) {
+            throw Object.assign(new Error("Invalid request ID"), {
+                status: 400,
+            });
+        }
+
+        const request = await AdminRequestModel.findById(requestId);
 
         if (!request) {
-            throw this.createError(
-                "Request not found or already processed!",
-                404
+            throw Object.assign(new Error("Request not found"), {
+                status: 404,
+            });
+        }
+
+        if (request.status !== "PENDING") {
+            throw Object.assign(
+                new Error("This request has already been processed"),
+                { status: 400 }
             );
         }
 

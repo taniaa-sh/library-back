@@ -207,25 +207,25 @@ router.get("/requests",
     }
 );
 
-router.post("/requests/approve",
+router.post(
+    "/requests/approve",
     adminAuthMiddleware,
     superAdminMiddleware,
     async (req, res) => {
         try {
-            const requestId = req.body?.requestId?.trim();
+            const requestId = req.body?.requestId;
 
-            if (!requestId || typeof requestId !== "string") {
+            if (typeof requestId !== "string" || !requestId.trim()) {
                 return res.status(400).json({
                     message: "Request ID is required!",
                 });
             }
 
             const result = await adminAuthService.approveRequest(
-                requestId
+                requestId.trim()
             );
 
             return res.status(200).json(result);
-
         } catch (err: any) {
             return res.status(err?.status || 500).json({
                 message: err?.message || "Internal Server Error",
@@ -234,25 +234,25 @@ router.post("/requests/approve",
     }
 );
 
-router.post("/requests/reject",
+router.post(
+    "/requests/reject",
     adminAuthMiddleware,
     superAdminMiddleware,
     async (req, res) => {
         try {
-            const requestId = req.body?.requestId?.trim();
+            const requestId = req.body?.requestId;
 
-            if (!requestId) {
+            if (typeof requestId !== "string" || !requestId.trim()) {
                 return res.status(400).json({
                     message: "Request ID is required!",
                 });
             }
 
             const result = await adminAuthService.rejectRequest(
-                requestId
+                requestId.trim()
             );
 
             return res.status(200).json(result);
-
         } catch (err: any) {
             return res.status(err?.status || 500).json({
                 message: err?.message || "Internal Server Error",
