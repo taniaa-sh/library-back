@@ -331,23 +331,27 @@ class AdminAuthService {
 
     async approveRequest(requestId: string) {
         if (!Types.ObjectId.isValid(requestId)) {
-            throw Object.assign(new Error("Invalid request ID"), {
-                status: 400,
-            });
+            throw this.createError("Invalid request ID", 400);
         }
 
-        const request = await AdminRequestModel.findById(requestId);
+        const request = await AdminRequestModel.findById(requestId)
+            .select("+password");
 
         if (!request) {
-            throw Object.assign(new Error("Request not found"), {
-                status: 404,
-            });
+            throw this.createError("Request not found", 404);
         }
 
         if (request.status !== "PENDING") {
-            throw Object.assign(
-                new Error("This request has already been processed"),
-                { status: 400 }
+            throw this.createError(
+                "This request has already been processed",
+                400
+            );
+        }
+
+        if (!request.password) {
+            throw this.createError(
+                "Request password not found. Please submit a new registration request.",
+                400
             );
         }
 
@@ -356,20 +360,18 @@ class AdminAuthService {
         });
 
         if (existingAdmin) {
-            throw Object.assign(new Error("This email is already registered"), {
-                status: 409,
-            });
+            throw this.createError(
+                "This email is already registered",
+                409
+            );
         }
 
-        const admin = new AdminModel({
+        const admin = await AdminModel.create({
             fullName: request.fullName,
             email: request.email,
             password: request.password,
             role: "ADMIN",
-            status: "APPROVED",
         });
-
-        await admin.save();
 
         request.status = "APPROVED";
         request.password = "";
@@ -390,23 +392,19 @@ class AdminAuthService {
 
     async rejectRequest(requestId: string) {
         if (!Types.ObjectId.isValid(requestId)) {
-            throw Object.assign(new Error("Invalid request ID"), {
-                status: 400,
-            });
+            throw this.createError("Invalid request ID", 400);
         }
 
         const request = await AdminRequestModel.findById(requestId);
 
         if (!request) {
-            throw Object.assign(new Error("Request not found"), {
-                status: 404,
-            });
+            throw this.createError("Request not found", 404);
         }
 
         if (request.status !== "PENDING") {
-            throw Object.assign(
-                new Error("This request has already been processed"),
-                { status: 400 }
+            throw this.createError(
+                "This request has already been processed",
+                400
             );
         }
 
@@ -420,6 +418,7 @@ class AdminAuthService {
             message: "Admin request rejected successfully",
         };
     }
+
 
 }
 
