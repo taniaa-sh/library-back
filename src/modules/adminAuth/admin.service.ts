@@ -118,11 +118,35 @@ class AdminAuthService {
     }
 
     async login(email: string, password: string) {
+        const normalizedEmail = email.toLowerCase().trim();
+
         const admin = await AdminModel.findOne({
-            email: email.toLowerCase().trim(),
+            email: normalizedEmail,
         }).select("+password");
 
         if (!admin) {
+            const request = await AdminRequestModel.findOne({
+                email: normalizedEmail,
+            }).select("+password");
+
+            if (
+                request?.status === "PENDING" &&
+                request.password &&
+                await bcrypt.compare(password, request.password)
+            ) {
+                throw this.createError(
+                    "Your registration request is still waiting for approval!",
+                    403
+                );
+            }
+
+            if (request?.status === "REJECTED") {
+                throw this.createError(
+                    "Your registration request has been rejected. Please register again.",
+                    403
+                );
+            }
+
             throw this.createError(
                 "Invalid email or password!",
                 401
