@@ -398,27 +398,6 @@ class AdminAuthService {
         };
     }
 
-    async setFirstAdminAsSuperAdmin() {
-    const firstAdmin = await AdminModel.findOne()
-        .sort({ createdAt: 1 });
-
-    if (!firstAdmin) {
-        throw new Error("No admin found");
-    }
-
-    firstAdmin.role = "SUPER_ADMIN";
-    await firstAdmin.save();
-
-    return {
-        admin: {
-            _id: firstAdmin._id,
-            fullName: firstAdmin.fullName,
-            email: firstAdmin.email,
-            role: firstAdmin.role,
-        },
-    };
-}
-
 }
 
 export default AdminAuthService;
