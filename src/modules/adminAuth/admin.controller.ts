@@ -12,7 +12,6 @@ const adminAuthService = new AdminAuthService();
 
 router.get("/getAll",
     adminAuthMiddleware,
-    superAdminMiddleware,
     async (req, res) => {
         try {
             const result = await adminAuthService.getAll();
