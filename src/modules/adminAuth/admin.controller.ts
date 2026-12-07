@@ -212,7 +212,7 @@ router.post("/requests/approve",
     superAdminMiddleware,
     async (req, res) => {
         try {
-            const { requestId } = req.query;
+            const requestId = req.body?.requestId?.trim();
 
             if (!requestId || typeof requestId !== "string") {
                 return res.status(400).json({
@@ -234,12 +234,12 @@ router.post("/requests/approve",
     }
 );
 
-router.post("/requests/:requestId/reject",
+router.post("/requests/reject",
     adminAuthMiddleware,
     superAdminMiddleware,
     async (req, res) => {
         try {
-            const { requestId } = req.params;
+            const requestId = req.body?.requestId?.trim();
 
             if (!requestId) {
                 return res.status(400).json({
