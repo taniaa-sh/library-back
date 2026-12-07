@@ -196,7 +196,7 @@ class AdminAuthService {
 
     async logout(adminId: string) {
         const admin = await AdminModel.findById(adminId)
-            .select("+currentToken");
+            .select("+admin_access_token");
 
         if (!admin) {
             throw this.createError(
