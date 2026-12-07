@@ -261,4 +261,22 @@ router.post("/requests/:requestId/reject",
     }
 );
 
+router.patch(
+    "/setFirstAdminAsSuperAdmin",
+    adminAuthMiddleware,
+    async (req, res, next) => {
+        try {
+            const result = await adminAuthService.setFirstAdminAsSuperAdmin();
+
+            return res.status(200).json({
+                success: true,
+                message: "First admin role updated to SUPER_ADMIN",
+                ...result,
+            });
+        } catch (error) {
+            next(error);
+        }
+    }
+);
+
 export default router;
