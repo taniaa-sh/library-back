@@ -185,7 +185,6 @@ router.post("/updatePassword", async (req, res) => {
 
 router.get("/requests",
     adminAuthMiddleware,
-    superAdminMiddleware,
     async (req, res) => {
         try {
             const status =
@@ -253,6 +252,35 @@ router.post(
             );
 
             return res.status(200).json(result);
+        } catch (err: any) {
+            return res.status(err?.status || 500).json({
+                message: err?.message || "Internal Server Error",
+            });
+        }
+    }
+);
+
+router.post(
+    "/delete/:adminId",
+    adminAuthMiddleware,
+    superAdminMiddleware,
+    async (req: AdminAuthRequest, res) => {
+        try {
+            if (!req.admin) {
+                return res.status(401).json({
+                    message: "Unauthorized",
+                });
+            }
+
+            const adminId = req.params.adminId;
+
+            const result = await adminAuthService.deleteAdmin(
+                adminId,
+                req.admin._id.toString()
+            );
+
+            return res.status(200).json(result);
+
         } catch (err: any) {
             return res.status(err?.status || 500).json({
                 message: err?.message || "Internal Server Error",

@@ -413,6 +413,33 @@ class AdminAuthService {
         };
     }
 
+    async deleteAdmin(adminId: string, requesterId: string) {
+    if (!Types.ObjectId.isValid(adminId)) {
+        throw this.createError("Invalid admin ID", 400);
+    }
+
+    if (adminId === requesterId) {
+        throw this.createError("You cannot delete your own account", 403);
+    }
+
+    const admin = await AdminModel.findById(adminId);
+
+    if (!admin) {
+        throw this.createError("Admin not found", 404);
+    }
+
+    if (admin.role === "SUPER_ADMIN") {
+        throw this.createError("Super admin cannot be deleted", 403);
+    }
+
+    await AdminModel.deleteOne({ _id: adminId });
+
+    return {
+        success: true,
+        message: "Admin deleted successfully",
+    };
+}
+
 }
 
 export default AdminAuthService;
