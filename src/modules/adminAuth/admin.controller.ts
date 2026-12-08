@@ -6,6 +6,7 @@ import adminAuthMiddleware, {
     AdminAuthRequest,
     superAdminMiddleware,
 } from "./admin.middleware";
+import { Types } from "mongoose";
 
 const router = express.Router();
 const adminAuthService = new AdminAuthService();
@@ -260,7 +261,8 @@ router.post(
     }
 );
 
-router.post(
+
+router.delete(
     "/delete/:adminId",
     adminAuthMiddleware,
     superAdminMiddleware,
@@ -273,6 +275,12 @@ router.post(
             }
 
             const adminId = req.params.adminId;
+
+            if (!adminId || !Types.ObjectId.isValid(adminId)) {
+                return res.status(400).json({
+                    message: "Invalid admin ID",
+                });
+            }
 
             const result = await adminAuthService.deleteAdmin(
                 adminId,
@@ -288,5 +296,6 @@ router.post(
         }
     }
 );
+
 
 export default router;
