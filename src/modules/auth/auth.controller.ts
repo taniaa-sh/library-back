@@ -255,7 +255,7 @@ router.post("/changePassword", authMiddleware, async (req: AuthRequest, res) => 
 );
 
 router.post(
-    "/delete/:userId",
+    "/delete",
     authMiddleware,
     async (req: AuthRequest, res) => {
         try {
@@ -266,14 +266,7 @@ router.post(
                 });
             }
 
-            if (req.user.role !== "ADMIN") {
-                return res.status(403).json({
-                    success: false,
-                    message: "Access denied. Admin only.",
-                });
-            }
-
-            const userId = req.params.userId;
+            const { userId } = req.body;
 
             const result = await authService.deleteUser(userId);
 
