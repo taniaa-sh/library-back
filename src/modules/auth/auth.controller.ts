@@ -254,4 +254,38 @@ router.post("/changePassword", authMiddleware, async (req: AuthRequest, res) => 
 }
 );
 
+router.post(
+    "/delete/:userId",
+    authMiddleware,
+    async (req: AuthRequest, res) => {
+        try {
+            if (!req.user) {
+                return res.status(401).json({
+                    success: false,
+                    message: "Unauthorized",
+                });
+            }
+
+            if (req.user.role !== "ADMIN") {
+                return res.status(403).json({
+                    success: false,
+                    message: "Access denied. Admin only.",
+                });
+            }
+
+            const userId = req.params.userId;
+
+            const result = await authService.deleteUser(userId);
+
+            return res.status(200).json(result);
+
+        } catch (err: any) {
+            return res.status(err?.status || 500).json({
+                success: false,
+                message: err?.message || "Internal Server Error",
+            });
+        }
+    }
+);
+
 export default router;
