@@ -3,6 +3,8 @@ import mongoose, { Schema, Types } from "mongoose";
 export interface IBook extends mongoose.Document {
     _id: Types.ObjectId;
     id: number;
+    reservedBooks: number;
+    borrowedBooks: number;
     title: string;
     author: string;
     genre: string;
@@ -72,6 +74,18 @@ const BookSchema = new Schema<IBook>(
         bookPdf: {
             type: String,
             required: true,
+        },
+
+        reservedBooks: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+
+        borrowedBooks: {
+            type: Number,
+            default: 0,
+            min: 0,
         },
     },
     {
