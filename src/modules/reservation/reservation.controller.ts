@@ -85,6 +85,7 @@ router.post("/create", async (req: AuthRequest, res) => {
         if (!checkUser(req, res)) return;
 
         const { bookId, quantity } = req.body;
+           const userId = req.user?._id;
 
         if (
             bookId === undefined ||
@@ -96,7 +97,7 @@ router.post("/create", async (req: AuthRequest, res) => {
         }
 
         const result = await reservationService.createBorrow(
-            req.user!._id.toString(),
+            String(userId),
             Number(bookId),
             Number(quantity)
         );

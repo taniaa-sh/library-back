@@ -34,7 +34,6 @@ export class ReviewService {
             );
         }
 
-        // جستجوی کتاب بر اساس id عددی
         const book = await BookModel.findOne({ id: bookId });
 
         if (!book) {

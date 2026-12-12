@@ -1,6 +1,6 @@
 
 import dotenv from "dotenv";
-import { Types } from "mongoose";
+import mongoose, { Types } from "mongoose";
 import {
     ReservationModel,
     CounterModel,
@@ -42,12 +42,12 @@ export class ReservationService {
         bookId: number,
         quantity: number
     ) {
-        if (!Types.ObjectId.isValid(userId)) {
-            throw this.createError("Invalid user ID");
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            throw new Error("Invalid userId");
         }
 
         if (!Number.isInteger(bookId) || bookId <= 0) {
-            throw this.createError("Invalid book ID");
+            throw new Error("Invalid bookId");
         }
 
         if (!Number.isInteger(quantity) || quantity < 1) {
