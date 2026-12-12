@@ -3,6 +3,7 @@ import express from "express";
 import { ReservationService } from "./reservation.service";
 import { authMiddleware, AuthRequest } from "../../middlewares/jwtAuth";
 import { BorrowStatus } from "./reservation.model";
+import adminAuthMiddleware from "../adminAuth/admin.middleware";
 
 const router = express.Router();
 const reservationService = new ReservationService();
@@ -102,7 +103,7 @@ router.get("/my", authMiddleware, async (req: AuthRequest, res) => {
     }
 });
 
-router.get("/admin/all", authMiddleware, async (req: AuthRequest, res) => {
+router.get("/admin/all", adminAuthMiddleware, async (req: AuthRequest, res) => {
     try {
         if (req.user?.role !== "ADMIN") {
             return res.status(403).json({
