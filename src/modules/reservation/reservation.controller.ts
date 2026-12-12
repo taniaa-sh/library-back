@@ -54,20 +54,7 @@ const handleError = (res: express.Response, err: any) => {
     });
 };
 
-const checkUser = (req: AuthRequest, res: express.Response) => {
-    if (!req.user) {
-        res.status(401).json({
-            message: "Authentication required",
-        });
-
-        return false;
-    }
-
-    return true;
-};
-
 const checkAdmin = (req: AuthRequest, res: express.Response) => {
-    if (!checkUser(req, res)) return false;
 
     if (req.user!.role !== "ADMIN") {
         res.status(403).json({
@@ -82,8 +69,6 @@ const checkAdmin = (req: AuthRequest, res: express.Response) => {
 
 router.post("/create", async (req: AuthRequest, res) => {
     try {
-        if (!checkUser(req, res)) return;
-
         const { bookId, quantity } = req.body;
            const userId = req.user?._id;
 
@@ -111,7 +96,6 @@ router.post("/create", async (req: AuthRequest, res) => {
 
 router.get("/my", async (req: AuthRequest, res) => {
     try {
-        if (!checkUser(req, res)) return;
 
         const { page, limit } = getPagination(req);
         const status = getStatus(req);
@@ -152,7 +136,6 @@ router.get("/admin/all", async (req: AuthRequest, res) => {
 
 router.get("/:id", async (req: AuthRequest, res) => {
     try {
-        if (!checkUser(req, res)) return;
 
         const id = Number(req.params.id);
 
@@ -178,8 +161,6 @@ router.get("/:id", async (req: AuthRequest, res) => {
 
 router.patch("/:id/cancel", async (req: AuthRequest, res) => {
     try {
-        if (!checkUser(req, res)) return;
-
         const id = Number(req.params.id);
 
         if (!Number.isInteger(id) || id <= 0) {
