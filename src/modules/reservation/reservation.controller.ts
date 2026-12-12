@@ -105,12 +105,6 @@ router.get("/my", authMiddleware, async (req: AuthRequest, res) => {
 
 router.get("/admin/all", adminAuthMiddleware, async (req: AuthRequest, res) => {
     try {
-        if (req.user?.role !== "ADMIN") {
-            return res.status(403).json({
-                message: "Access denied",
-            });
-        }
-
         const page = Math.max(1, Number(req.query.page) || 1);
         const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
         const status = req.query.status;
