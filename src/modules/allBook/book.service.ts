@@ -114,20 +114,50 @@ export class BookService {
         };
     }
 
-async getRecentlyAddedBooks() {
-    const oneMonthAgo = new Date();
-    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+    async getRecentlyAddedBooks() {
+        const oneMonthAgo = new Date();
+        oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
 
-    const books = await this.bookModel
-        .find({
-            createdAt: {
-                $gte: oneMonthAgo,
-                $lte: new Date(),
-            },
-        })
-        .sort({ createdAt: -1 })
-        .exec();
+        const books = await this.bookModel
+            .find({
+                createdAt: {
+                    $gte: oneMonthAgo,
+                    $lte: new Date(),
+                },
+            })
+            .sort({ createdAt: -1 })
+            .exec();
 
-    return books;
-}
+        return books;
+    }
+
+    async getBookPdf(id: number) {
+        const book = await this.bookModel
+            .findOne({ id })
+            .select('title bookPdf')
+            .exec();
+
+        if (!book) {
+            const error = new Error('Book not found') as Error & {
+                status?: number;
+            };
+
+            error.status = 404;
+            throw error;
+        }
+
+        if (!book.bookPdf) {
+            const error = new Error('Book PDF not found') as Error & {
+                status?: number;
+            };
+
+            error.status = 404;
+            throw error;
+        }
+
+        return {
+            title: book.title,
+            bookPdf: book.bookPdf,
+        };
+    }
 }
