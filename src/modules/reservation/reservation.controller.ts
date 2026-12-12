@@ -1,7 +1,7 @@
 
 import express from "express";
 import { ReservationService } from "./reservation.service";
-import { AuthRequest } from "../../middlewares/jwtAuth";
+import { authMiddleware, AuthRequest } from "../../middlewares/jwtAuth";
 import { BorrowStatus } from "./reservation.model";
 
 const router = express.Router();
@@ -16,66 +16,18 @@ const validStatuses: BorrowStatus[] = [
     "CANCELLED",
 ];
 
-const getPagination = (req: express.Request) => {
-    const page = Math.max(1, Number(req.query.page) || 1);
-
-    const limit = Math.min(
-        100,
-        Math.max(1, Number(req.query.limit) || 10)
-    );
-
-    return { page, limit };
-};
-
-const getStatus = (req: express.Request) => {
-    const status = req.query.status;
-
-    if (!status) return undefined;
-
-    if (
-        typeof status !== "string" ||
-        !validStatuses.includes(status as BorrowStatus)
-    ) {
-        throw Object.assign(
-            new Error("Invalid borrow status"),
-            { status: 400 }
-        );
-    }
-
-    return status as BorrowStatus;
-};
-
-const handleError = (res: express.Response, err: any) => {
-    return res.status(err?.status || 500).json({
-        message: err?.status
-            ? err.message
-            : "Internal Server Error",
-        error: err.message,
-    });
-};
-
-const checkAdmin = (req: AuthRequest, res: express.Response) => {
-
-    if (req.user!.role !== "ADMIN") {
-        res.status(403).json({
-            message: "Access denied",
-        });
-
-        return false;
-    }
-
-    return true;
-};
-
-router.post("/create", async (req: AuthRequest, res) => {
+router.post("/create", authMiddleware, async (req: AuthRequest, res) => {
     try {
         const { bookId, quantity } = req.body;
-           const userId = req.user?._id;
+        const userId = req.user?._id;
 
-        if (
-            bookId === undefined ||
-            quantity === undefined
-        ) {
+        if (!userId) {
+            return res.status(401).json({
+                message: "Please log in to submit a borrow request",
+            });
+        }
+
+        if (bookId === undefined || quantity === undefined) {
             return res.status(400).json({
                 message: "Book ID and quantity are required",
             });
@@ -87,55 +39,120 @@ router.post("/create", async (req: AuthRequest, res) => {
             Number(quantity)
         );
 
-        return res.status(201).json(result);
+        return res.status(201).json({
+            success: true,
+            message: "Borrow request submitted successfully",
+            data: result,
+        });
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : "Failed to create borrow request";
 
-    } catch (err: any) {
-        return handleError(res, err);
+        console.error("Create borrow error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message,
+        });
     }
 });
 
-router.get("/my", async (req: AuthRequest, res) => {
+router.get("/my", authMiddleware, async (req: AuthRequest, res) => {
     try {
+        const userId = req.user?._id;
 
-        const { page, limit } = getPagination(req);
-        const status = getStatus(req);
+        if (!userId) {
+            return res.status(401).json({
+                message: "Please log in",
+            });
+        }
+
+        const page = Math.max(1, Number(req.query.page) || 1);
+        const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+        const status = req.query.status;
+
+        if (
+            status !== undefined &&
+            (typeof status !== "string" ||
+                !validStatuses.includes(status as BorrowStatus))
+        ) {
+            return res.status(400).json({
+                message: "Invalid borrow status",
+            });
+        }
 
         const result = await reservationService.getMyBorrows(
-            req.user!._id.toString(),
+            String(userId),
             page,
             limit,
-            status
+            status as BorrowStatus | undefined
         );
 
-        return res.status(200).json(result);
+        return res.status(200).json({
+            success: true,
+            data: result,
+        });
+    } catch (error) {
+        console.error("Get my borrows error:", error);
 
-    } catch (err: any) {
-        return handleError(res, err);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to get borrow requests",
+        });
     }
 });
 
-router.get("/admin/all", async (req: AuthRequest, res) => {
+router.get("/admin/all", authMiddleware, async (req: AuthRequest, res) => {
     try {
-        if (!checkAdmin(req, res)) return;
+        if (req.user?.role !== "ADMIN") {
+            return res.status(403).json({
+                message: "Access denied",
+            });
+        }
 
-        const { page, limit } = getPagination(req);
-        const status = getStatus(req);
+        const page = Math.max(1, Number(req.query.page) || 1);
+        const limit = Math.min(100, Math.max(1, Number(req.query.limit) || 10));
+        const status = req.query.status;
+
+        if (
+            status !== undefined &&
+            (typeof status !== "string" ||
+                !validStatuses.includes(status as BorrowStatus))
+        ) {
+            return res.status(400).json({
+                message: "Invalid borrow status",
+            });
+        }
 
         const result = await reservationService.getAll(
             page,
             limit,
-            status
+            status as BorrowStatus | undefined
         );
 
-        return res.status(200).json(result);
+        return res.status(200).json({
+            success: true,
+            data: result,
+        });
+    } catch (error) {
+        console.error("Get all borrows error:", error);
 
-    } catch (err: any) {
-        return handleError(res, err);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to get borrow requests",
+        });
     }
 });
 
-router.get("/:id", async (req: AuthRequest, res) => {
+router.get("/:id", authMiddleware, async (req: AuthRequest, res) => {
     try {
+        const userId = req.user?._id;
+
+        if (!userId) {
+            return res.status(401).json({
+                message: "Please log in",
+            });
+        }
 
         const id = Number(req.params.id);
 
@@ -145,22 +162,40 @@ router.get("/:id", async (req: AuthRequest, res) => {
             });
         }
 
-        const isAdmin = req.user!.role === "ADMIN";
+        const isAdmin = req.user?.role === "ADMIN";
 
         const result = await reservationService.getBorrowById(
             id,
-            isAdmin ? undefined : req.user!._id.toString()
+            isAdmin ? undefined : String(userId)
         );
 
-        return res.status(200).json(result);
+        return res.status(200).json({
+            success: true,
+            data: result,
+        });
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : "Failed to get borrow request";
 
-    } catch (err: any) {
-        return handleError(res, err);
+        console.error("Get borrow error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message,
+        });
     }
 });
 
-router.patch("/:id/cancel", async (req: AuthRequest, res) => {
+router.patch("/:id/cancel", authMiddleware, async (req: AuthRequest, res) => {
     try {
+        const userId = req.user?._id;
+
+        if (!userId) {
+            return res.status(401).json({
+                message: "Please log in",
+            });
+        }
+
         const id = Number(req.params.id);
 
         if (!Number.isInteger(id) || id <= 0) {
@@ -171,22 +206,34 @@ router.patch("/:id/cancel", async (req: AuthRequest, res) => {
 
         const result = await reservationService.cancelBorrow(
             id,
-            req.user!._id.toString()
+            String(userId)
         );
 
         return res.status(200).json({
+            success: true,
             message: "Borrow request cancelled successfully",
             data: result,
         });
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : "Failed to cancel borrow request";
 
-    } catch (err: any) {
-        return handleError(res, err);
+        console.error("Cancel borrow error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message,
+        });
     }
 });
 
-router.patch("/admin/:id/approve", async (req: AuthRequest, res) => {
+router.patch("/admin/:id/approve", authMiddleware, async (req: AuthRequest, res) => {
     try {
-        if (!checkAdmin(req, res)) return;
+        if (req.user?.role !== "ADMIN") {
+            return res.status(403).json({
+                message: "Access denied",
+            });
+        }
 
         const id = Number(req.params.id);
 
@@ -199,18 +246,30 @@ router.patch("/admin/:id/approve", async (req: AuthRequest, res) => {
         const result = await reservationService.approveBorrow(id);
 
         return res.status(200).json({
+            success: true,
             message: "Borrow request approved successfully",
             data: result,
         });
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : "Failed to approve borrow request";
 
-    } catch (err: any) {
-        return handleError(res, err);
+        console.error("Approve borrow error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message,
+        });
     }
 });
 
-router.patch("/admin/:id/reject", async (req: AuthRequest, res) => {
+router.patch("/admin/:id/reject", authMiddleware, async (req: AuthRequest, res) => {
     try {
-        if (!checkAdmin(req, res)) return;
+        if (req.user?.role !== "ADMIN") {
+            return res.status(403).json({
+                message: "Access denied",
+            });
+        }
 
         const id = Number(req.params.id);
 
@@ -222,33 +281,39 @@ router.patch("/admin/:id/reject", async (req: AuthRequest, res) => {
 
         const { reason } = req.body;
 
-        if (
-            reason !== undefined &&
-            typeof reason !== "string"
-        ) {
+        if (reason !== undefined && typeof reason !== "string") {
             return res.status(400).json({
                 message: "Invalid rejection reason",
             });
         }
 
-        const result = await reservationService.rejectBorrow(
-            id,
-            reason
-        );
+        const result = await reservationService.rejectBorrow(id, reason);
 
         return res.status(200).json({
+            success: true,
             message: "Borrow request rejected successfully",
             data: result,
         });
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : "Failed to reject borrow request";
 
-    } catch (err: any) {
-        return handleError(res, err);
+        console.error("Reject borrow error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message,
+        });
     }
 });
 
-router.patch("/admin/:id/checkout", async (req: AuthRequest, res) => {
+router.patch("/admin/:id/checkout", authMiddleware, async (req: AuthRequest, res) => {
     try {
-        if (!checkAdmin(req, res)) return;
+        if (req.user?.role !== "ADMIN") {
+            return res.status(403).json({
+                message: "Access denied",
+            });
+        }
 
         const id = Number(req.params.id);
 
@@ -269,24 +334,33 @@ router.patch("/admin/:id/checkout", async (req: AuthRequest, res) => {
             });
         }
 
-        const result = await reservationService.checkoutBorrow(
-            id,
-            borrowDays
-        );
+        const result = await reservationService.checkoutBorrow(id, borrowDays);
 
         return res.status(200).json({
+            success: true,
             message: "Book checked out successfully",
             data: result,
         });
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : "Failed to checkout book";
 
-    } catch (err: any) {
-        return handleError(res, err);
+        console.error("Checkout borrow error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message,
+        });
     }
 });
 
-router.patch("/admin/:id/return", async (req: AuthRequest, res) => {
+router.patch("/admin/:id/return", authMiddleware, async (req: AuthRequest, res) => {
     try {
-        if (!checkAdmin(req, res)) return;
+        if (req.user?.role !== "ADMIN") {
+            return res.status(403).json({
+                message: "Access denied",
+            });
+        }
 
         const id = Number(req.params.id);
 
@@ -299,12 +373,20 @@ router.patch("/admin/:id/return", async (req: AuthRequest, res) => {
         const result = await reservationService.returnBorrow(id);
 
         return res.status(200).json({
+            success: true,
             message: "Book returned successfully",
             data: result,
         });
+    } catch (error) {
+        const message =
+            error instanceof Error ? error.message : "Failed to return book";
 
-    } catch (err: any) {
-        return handleError(res, err);
+        console.error("Return borrow error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message,
+        });
     }
 });
 
