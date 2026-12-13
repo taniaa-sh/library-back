@@ -258,11 +258,14 @@ router.patch("/admin/:id/approve",
     }
 );
 
-router.patch("/admin/:id/reject",
+router.post(
+    "/admin/reject",
     adminAuthMiddleware,
     async (req: AuthRequest, res) => {
         try {
-            const id = Number(req.params.id);
+            const { requestId, reason } = req.body;
+
+            const id = Number(requestId);
 
             if (!Number.isInteger(id) || id <= 0) {
                 return res.status(400).json({
@@ -270,8 +273,6 @@ router.patch("/admin/:id/reject",
                     message: "Invalid borrow ID",
                 });
             }
-
-            const { reason } = req.body;
 
             if (
                 typeof reason !== "string" ||
@@ -294,6 +295,7 @@ router.patch("/admin/:id/reject",
                 message: "Borrow request rejected successfully",
                 data: result,
             });
+
         } catch (error) {
             const message =
                 error instanceof Error
