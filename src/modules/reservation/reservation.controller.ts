@@ -222,7 +222,7 @@ router.patch("/:id/cancel", authMiddleware, async (req: AuthRequest, res) => {
     }
 });
 
-router.patch("/admin/:id/approve",
+router.post("/requests/approve",
     adminAuthMiddleware,
     async (req: AuthRequest, res) => {
         try {
