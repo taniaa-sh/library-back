@@ -1,6 +1,7 @@
 import express from 'express';
 import { AuthService } from './auth.service';
 import { authMiddleware, AuthRequest } from '../../middlewares/jwtAuth';
+import adminAuthMiddleware from '../adminAuth/admin.middleware';
 
 const router = express.Router();
 const authService = new AuthService();
@@ -256,7 +257,7 @@ router.post("/changePassword", authMiddleware, async (req: AuthRequest, res) => 
 
 router.post(
     "/delete",
-    authMiddleware,
+    adminAuthMiddleware,
     async (req: AuthRequest, res) => {
         try {
             if (!req.user) {
