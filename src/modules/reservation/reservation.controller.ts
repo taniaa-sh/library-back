@@ -222,85 +222,93 @@ router.patch("/:id/cancel", authMiddleware, async (req: AuthRequest, res) => {
     }
 });
 
-router.patch("/admin/:id/approve", authMiddleware, async (req: AuthRequest, res) => {
-    try {
-        if (req.user?.role !== "ADMIN") {
-            return res.status(403).json({
-                message: "Access denied",
+router.patch("/admin/:id/approve",
+    adminAuthMiddleware,
+    async (req: AuthRequest, res) => {
+        try {
+            const id = Number(req.params.id);
+
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid borrow ID",
+                });
+            }
+
+            const result = await reservationService.approveBorrow(id);
+
+            return res.status(200).json({
+                success: true,
+                message: "Borrow request approved successfully",
+                data: result,
             });
-        }
+        } catch (error) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Failed to approve borrow request";
 
-        const id = Number(req.params.id);
+            console.error("Approve borrow error:", error);
 
-        if (!Number.isInteger(id) || id <= 0) {
             return res.status(400).json({
-                message: "Invalid borrow ID",
+                success: false,
+                message,
             });
         }
-
-        const result = await reservationService.approveBorrow(id);
-
-        return res.status(200).json({
-            success: true,
-            message: "Borrow request approved successfully",
-            data: result,
-        });
-    } catch (error) {
-        const message =
-            error instanceof Error ? error.message : "Failed to approve borrow request";
-
-        console.error("Approve borrow error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message,
-        });
     }
-});
+);
 
-router.patch("/admin/:id/reject", authMiddleware, async (req: AuthRequest, res) => {
-    try {
-        if (req.user?.role !== "ADMIN") {
-            return res.status(403).json({
-                message: "Access denied",
+router.patch("/admin/:id/reject",
+    adminAuthMiddleware,
+    async (req: AuthRequest, res) => {
+        try {
+            const id = Number(req.params.id);
+
+            if (!Number.isInteger(id) || id <= 0) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Invalid borrow ID",
+                });
+            }
+
+            const { reason } = req.body;
+
+            if (
+                typeof reason !== "string" ||
+                !reason.trim() ||
+                reason.trim().length > 500
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "A rejection reason is required (maximum 500 characters)",
+                });
+            }
+
+            const result = await reservationService.rejectBorrow(
+                id,
+                reason.trim()
+            );
+
+            return res.status(200).json({
+                success: true,
+                message: "Borrow request rejected successfully",
+                data: result,
             });
-        }
+        } catch (error) {
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Failed to reject borrow request";
 
-        const id = Number(req.params.id);
+            console.error("Reject borrow error:", error);
 
-        if (!Number.isInteger(id) || id <= 0) {
             return res.status(400).json({
-                message: "Invalid borrow ID",
+                success: false,
+                message,
             });
         }
-
-        const { reason } = req.body;
-
-        if (reason !== undefined && typeof reason !== "string") {
-            return res.status(400).json({
-                message: "Invalid rejection reason",
-            });
-        }
-
-        const result = await reservationService.rejectBorrow(id, reason);
-
-        return res.status(200).json({
-            success: true,
-            message: "Borrow request rejected successfully",
-            data: result,
-        });
-    } catch (error) {
-        const message =
-            error instanceof Error ? error.message : "Failed to reject borrow request";
-
-        console.error("Reject borrow error:", error);
-
-        return res.status(500).json({
-            success: false,
-            message,
-        });
     }
-});
+);
 
 router.patch("/admin/:id/checkout", authMiddleware, async (req: AuthRequest, res) => {
     try {
