@@ -260,18 +260,22 @@ router.post(
     adminAuthMiddleware,
     async (req: AuthRequest, res) => {
         try {
-            if (!req.user) {
-                return res.status(401).json({
+            const { userId } = req.body || {};
+
+            if (!userId || typeof userId !== "string") {
+                return res.status(400).json({
                     success: false,
-                    message: "Unauthorized",
+                    message: "Invalid user ID",
                 });
             }
 
-            const { userId } = req.body;
-
             const result = await authService.deleteUser(userId);
 
-            return res.status(200).json(result);
+            return res.status(200).json({
+                success: true,
+                message: "User deleted successfully",
+                data: result,
+            });
 
         } catch (err: any) {
             return res.status(err?.status || 500).json({
