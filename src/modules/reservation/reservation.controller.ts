@@ -258,9 +258,7 @@ router.patch("/admin/:id/approve",
     }
 );
 
-router.post(
-    "/admin/reject",
-    adminAuthMiddleware,
+router.post("/admin/reject",adminAuthMiddleware,
     async (req: AuthRequest, res) => {
         try {
             const { requestId, reason } = req.body;
