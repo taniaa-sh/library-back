@@ -226,7 +226,8 @@ router.post("/requests/approve",
     adminAuthMiddleware,
     async (req: AuthRequest, res) => {
         try {
-            const id = Number(req.params.id);
+            const { requestId } = req.body;
+            const id = Number(requestId);
 
             if (!Number.isInteger(id) || id <= 0) {
                 return res.status(400).json({
@@ -242,6 +243,7 @@ router.post("/requests/approve",
                 message: "Borrow request approved successfully",
                 data: result,
             });
+
         } catch (error) {
             const message =
                 error instanceof Error
