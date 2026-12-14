@@ -70,4 +70,55 @@ export class ReviewService {
             .sort({ createdAt: -1 })
             .exec();
     }
+
+    async getTopRatedBooks() {
+        return this.reviewModel.aggregate([
+            {
+                $group: {
+                    _id: "$bookId",
+                    averageRating: { $avg: "$rating" },
+                    totalReviews: { $sum: 1 },
+                },
+            },
+            {
+                $match: {
+                    averageRating: { $gt: 4 },
+                },
+            },
+            {
+                $sort: {
+                    averageRating: -1,
+                    totalReviews: -1,
+                },
+            },
+            {
+                $lookup: {
+                    from: "books",
+                    localField: "_id",
+                    foreignField: "id",
+                    as: "book",
+                },
+            },
+            {
+                $unwind: "$book",
+            },
+            {
+                $project: {
+                    _id: "$book._id",
+                    id: "$book.id",
+                    title: "$book.title",
+                    author: "$book.author",
+                    genre: "$book.genre",
+                    bookVideo: "$book.bookVideo",
+                    bookPrimaryColor: "$book.bookPrimaryColor",
+                    bookImage: "$book.bookImage",
+                    totalNumberOfBooks: "$book.totalNumberOfBooks",
+                    description: "$book.description",
+                    bookPdf: "$book.bookPdf",
+                    averageRating: { $round: ["$averageRating", 2] },
+                    totalReviews: 1,
+                },
+            },
+        ]).exec();
+    }
 }

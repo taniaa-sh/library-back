@@ -99,4 +99,23 @@ router.get("/getAll/:bookId", async (req, res) => {
     }
 });
 
+router.get("/top-rated", async (req, res) => {
+    try {
+        const result = await reviewService.getTopRatedBooks();
+
+        return res.status(200).json({
+            success: true,
+            count: result.length,
+            data: result,
+        });
+    } catch (error) {
+        console.error("Get top rated books error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to get top rated books",
+        });
+    }
+});
+
 export default router;
