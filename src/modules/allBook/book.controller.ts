@@ -219,4 +219,44 @@ router.get('/downloadPdf/:id', async (req, res) => {
     }
 });
 
+
+router.get('/related/:id', async (req, res) => {
+    try {
+        const id = Number(req.params.id);
+
+        if (!Number.isInteger(id) || id <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid book ID',
+            });
+        }
+
+        const limit = req.query.limit
+            ? Number(req.query.limit)
+            : 8;
+
+        if (!Number.isInteger(limit) || limit < 1 || limit > 50) {
+            return res.status(400).json({
+                success: false,
+                message: 'Limit must be between 1 and 50',
+            });
+        }
+
+        const result = await bookService.getRelatedBooks(id, limit);
+
+        return res.status(200).json({
+            success: true,
+            count: result.length,
+            data: result,
+        });
+
+    } catch (err: any) {
+        return res.status(err?.status || 500).json({
+            success: false,
+            message: err?.message || 'Internal Server Error',
+        });
+    }
+});
+
+
 export default router;

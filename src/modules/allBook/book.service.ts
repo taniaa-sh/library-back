@@ -160,4 +160,34 @@ export class BookService {
             bookPdf: book.bookPdf,
         };
     }
+
+
+    async getRelatedBooks(id: number, limit: number = 8) {
+        const currentBook = await this.bookModel
+            .findOne({ id })
+            .select("id genre")
+            .exec();
+
+        if (!currentBook) {
+            const error = new Error("Book not found") as Error & {
+                status?: number;
+            };
+            error.status = 404;
+            throw error;
+        }
+
+        const books = await this.bookModel
+            .find({
+                genre: currentBook.genre,
+                id: { $ne: id },
+            })
+            .select("-bookPdf -bookVideo")
+            .sort({ createdAt: -1 })
+            .limit(limit)
+            .lean()
+            .exec();
+
+        return books;
+    }
+
 }
