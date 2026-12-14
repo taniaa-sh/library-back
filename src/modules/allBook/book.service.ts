@@ -187,7 +187,7 @@ export class BookService {
             .lean()
             .exec();
 
-        return books;
+        return books
     }
 
 }
