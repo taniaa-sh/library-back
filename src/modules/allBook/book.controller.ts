@@ -160,6 +160,27 @@ router.put('/updateBook/:id', async (req, res) => {
             return typeof value === 'string' ? value.trim() : undefined;
         };
 
+        const rawTotalNumberOfBooks = req.body?.totalNumberOfBooks;
+
+        let totalNumberOfBooks: number | undefined;
+
+        if (
+            rawTotalNumberOfBooks !== undefined &&
+            rawTotalNumberOfBooks !== null &&
+            rawTotalNumberOfBooks !== ''
+        ) {
+            totalNumberOfBooks = Number(rawTotalNumberOfBooks);
+
+            if (
+                !Number.isInteger(totalNumberOfBooks) ||
+                totalNumberOfBooks < 0
+            ) {
+                return res.status(400).json({
+                    message: 'totalNumberOfBooks must be a non-negative integer!',
+                });
+            }
+        }
+
         const result = await bookService.updateBook(
             id,
             getValue('title'),
@@ -168,6 +189,7 @@ router.put('/updateBook/:id', async (req, res) => {
             getValue('bookVideo'),
             getValue('bookPrimaryColor'),
             getValue('bookImage'),
+            totalNumberOfBooks,
             getValue('description'),
             getValue('bookPdf')
         );
@@ -218,7 +240,6 @@ router.get('/downloadPdf/:id', async (req, res) => {
         });
     }
 });
-
 
 router.get('/related/:id', async (req, res) => {
     try {

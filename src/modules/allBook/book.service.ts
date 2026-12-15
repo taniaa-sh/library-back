@@ -82,6 +82,7 @@ export class BookService {
         bookVideo?: string,
         bookPrimaryColor?: string,
         bookImage?: string,
+        totalNumberOfBooks?: number,
         description?: string,
         bookPdf?: string
     ) {
@@ -99,12 +100,26 @@ export class BookService {
         if (author !== undefined) book.author = author;
         if (genre !== undefined) book.genre = genre;
         if (bookVideo !== undefined) book.bookVideo = bookVideo;
+
         if (bookPrimaryColor !== undefined) {
             book.bookPrimaryColor = bookPrimaryColor;
         }
-        if (bookImage !== undefined) book.bookImage = bookImage;
-        if (description !== undefined) book.description = description;
-        if (bookPdf !== undefined) book.bookPdf = bookPdf;
+
+        if (bookImage !== undefined) {
+            book.bookImage = bookImage;
+        }
+
+        if (totalNumberOfBooks !== undefined) {
+            book.totalNumberOfBooks = totalNumberOfBooks;
+        }
+
+        if (description !== undefined) {
+            book.description = description;
+        }
+
+        if (bookPdf !== undefined) {
+            book.bookPdf = bookPdf;
+        }
 
         await book.save();
 
@@ -113,7 +128,6 @@ export class BookService {
             data: book,
         };
     }
-
     async getRecentlyAddedBooks() {
         const oneMonthAgo = new Date();
         oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
