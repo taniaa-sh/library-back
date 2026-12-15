@@ -22,8 +22,16 @@ export class ReviewService {
             throw new Error("Invalid userId");
         }
 
-        if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
-            throw new Error("Rating must be an integer between 1 and 5");
+        if (
+            typeof rating !== "number" ||
+            !Number.isFinite(rating) ||
+            rating < 0.5 ||
+            rating > 5 ||
+            !Number.isInteger(rating * 2)
+        ) {
+            throw new Error(
+                "Rating must be between 0.5 and 5 in increments of 0.5"
+            );
         }
 
         const trimmedComment = comment?.trim();

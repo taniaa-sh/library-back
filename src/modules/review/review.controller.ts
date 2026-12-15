@@ -51,12 +51,17 @@ router.post(
                     : "Failed to submit review";
 
             if (
-                message === "Invalid bookId or userId" ||
-                message === "Rating must be an integer between 1 and 5" ||
+                message === "Invalid bookId" ||
+                message === "Invalid userId" ||
+                message ===
+                "Rating must be between 0.5 and 5 in increments of 0.5" ||
                 message ===
                 "Comment is required and must be at most 1000 characters"
             ) {
-                return res.status(400).json({ message });
+                return res.status(400).json({
+                    success: false,
+                    message,
+                });
             }
 
             if (message === "Book not found") {
